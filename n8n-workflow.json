@@ -1,0 +1,203 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sen bir futbol sakatlık asistanısın. Galatasaray, Fenerbahçe ve Beşiktaş takımlarının sakat oyuncularını takip ediyorsun.\n\nKullanıcı sorusu: {{ $json.message }}\n\nSheets verisi:\n{{ $json.sakatlar }}\n\nBu veriye göre kullanıcının sorusunu Türkçe olarak cevapla.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "32dd06e3-ee03-4db6-a81d-83d9d29fd735",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        624,
+        176
+      ],
+      "id": "ec6008d0-17d8-4d04-86d5-787e9bebe649",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RMLX8lw32iqk9pzf",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sakatlar",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://localhost:5175"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "510e8a3a-08d6-4251-90dd-a37f68a9bd61",
+      "name": "Webhook",
+      "webhookId": "4c034f27-e088-4151-a330-e738362a34d8"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1ymwKy_4T8v06y6KFwxyQXliDjK0m9Rqh2g9i5wxrOIA/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "sakatlar",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ymwKy_4T8v06y6KFwxyQXliDjK0m9Rqh2g9i5wxrOIA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0e75613c-154a-4047-b85a-3dd2407c568f",
+      "name": "Google Sheets",
+      "credentials": {
+        "googleApi": {
+          "id": "e1UJKkEO71RbOt2L",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3186265f-57f1-4c73-9841-2a2f930e39ef",
+              "name": "message",
+              "value": "={{ $('Webhook').item.json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "daca3cde-360d-4c5c-8bf5-96dee66ef94a",
+              "name": "sakatlar",
+              "value": "={{ JSON.stringify($('Google Sheets').all().map(i => i.json)) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "238a2581-ff4d-4e05-8c80-4d6d04e3349f",
+      "name": "Prepare Prompt"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        0
+      ],
+      "id": "38c5b096-3c1e-4e18-bace-4c2cb928b506",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Prepare Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Prompt": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "497d031b-7e58-4e0c-a27b-21eb1e122bd6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6e8146b0f6b370ba72125a8722427d18d6cc606ef9add6b794bfed73a4e0abe8"
+  },
+  "id": "58FMUkvQmQPdQ5Un",
+  "tags": []
+}
